@@ -52,9 +52,9 @@ export function applyAgentActions(api, actions) {
 
   for (const action of actions) {
     if (["create","connect"].includes(action.type) && action.id && scene.some(e=>e.id===String(action.id)))
-      throw Error("شناسه تکراری است. دوباره درخواست بده.");
+      throw Error("Duplicate ID. Please try again.");
     if (action.target && !scene.some(e=>e.id===action.target && !e.isDeleted))
-      throw Error("شکل موردنظر پیدا نشد.");
+      throw Error("The requested element was not found.");
     if (action.type === "color") {
       scene = scene.map(e=>e.id===action.target ? changed(e,{backgroundColor:action.color}) : e);
     }
@@ -73,7 +73,7 @@ export function applyAgentActions(api, actions) {
           id,
           x,
           y,
-          text: String(action.label || "متن"),
+          text: String(action.label || "Text"),
         };
       } else {
         const supportedShape = ["rectangle", "ellipse", "diamond"].includes(shape)
@@ -112,7 +112,7 @@ export function applyAgentActions(api, actions) {
       );
 
       if (![startElement,endElement].every(e=>["rectangle","ellipse","diamond"].includes(e?.type)) || from===to)
-        throw Error("برای اتصال دو شکل جدا لازم است.");
+        throw Error("Two distinct shapes are required to create a connection.");
 
       const startX = (startElement.x || 0) + (startElement.width || 0) / 2;
       const startY = (startElement.y || 0) + (startElement.height || 0) / 2;
@@ -140,7 +140,7 @@ export function applyAgentActions(api, actions) {
       const converted = convertToExcalidrawElements([...endpoints,arrowSkeleton],{regenerateIds:false});
       const arrow = converted.find(e=>e.id===arrowSkeleton.id);
       if (arrow?.startBinding?.elementId!==from || arrow?.endBinding?.elementId!==to)
-        throw Error("اتصال فلش برقرار نشد.");
+        throw Error("Failed to connect the arrow.");
       scene = scene.map(e=>[from,to].includes(e.id) ? changed(e,{
         boundElements:[...(e.boundElements || []),{type:"arrow",id:arrow.id}]
       }) : e);
@@ -151,7 +151,7 @@ export function applyAgentActions(api, actions) {
       const target = String(action.target || "");
       const original=scene.find(e=>e.id===target);
       if (original?.boundElements?.some(b=>b.type==="arrow"))
-        throw Error("برای جابه‌جایی شکل متصل، آن را با ماوس بکش.");
+        throw Error("Drag the connected shape with your mouse to move it.");
       scene = scene.map(e=>e.containerId===target ? changed(e,{
         x:e.x + Number(action.x ?? original.x)-original.x,
         y:e.y + Number(action.y ?? original.y)-original.y
@@ -172,7 +172,7 @@ export function applyAgentActions(api, actions) {
       const idsToDelete = new Set([target]);
 
       if (targetElement?.boundElements?.some(b=>b.type==="arrow"))
-        throw Error("اول فلش متصل به شکل را حذف کن.");
+        throw Error("Remove the connected arrow first.");
       scene = scene.map(e=>e.boundElements?.some(b=>b.id===target)
         ? changed(e,{boundElements:e.boundElements.filter(b=>b.id!==target)}) : e);
       (targetElement?.boundElements || []).forEach((bound) => {
@@ -199,7 +199,7 @@ export function applyAgentActions(api, actions) {
         });
       }
 
-      if (!textIds.size) throw Error("این شکل برچسبی برای تغییر ندارد.");
+      if (!textIds.size) throw Error("This shape has no label to update.");
       scene = scene.map((element) =>
         textIds.has(element.id) && !element.isDeleted
           ? changed(element, { text: String(action.label || ""), originalText: String(action.label || "") })

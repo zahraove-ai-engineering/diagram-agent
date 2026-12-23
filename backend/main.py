@@ -48,6 +48,14 @@ def chat(request: ChatRequest):
             raise ValueError()
         return {"reply": str(data["reply"]), "actions": actions}
     except httpx.HTTPStatusError as err:
-        raise HTTPException(502, f"خطای سرویس مدل ({err.response.status_code})، کلید و مدل را بررسی کن.")
+        raise HTTPException(
+            502,
+            f"Model API error ({err.response.status_code}). "
+            "Check your API key and model configuration."
+        )
+
     except (httpx.HTTPError, KeyError, TypeError, ValueError, IndexError):
-        raise HTTPException(502, "پاسخ معتبر از مدل دریافت نشد.")
+        raise HTTPException(
+            502,
+            "Failed to receive a valid response from the model."
+        )
